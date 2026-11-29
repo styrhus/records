@@ -14,6 +14,7 @@ import json
 import re
 import sqlite3
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -73,23 +74,28 @@ def _coalesce(turns: list) -> list:
 
 # --- Claude Code session transcripts (JSONL) ---------------------------------------------------
 
-def _cc_text(message: dict, role: str) -> str:
-    """The human/assistant prose of one row — text blocks only, no thinking, tools or images."""
+def _cc_plain(message: dict) -> str:
+    """One row's text blocks as written — no thinking, tools or images, wrappers still in."""
     content = message.get("content")
     if isinstance(content, str):
-        text = content
-    elif isinstance(content, list):
-        text = "\n".join(b.get("text", "") for b in content
+        return content
+    if isinstance(content, list):
+        return "\n".join(b.get("text", "") for b in content
                          if isinstance(b, dict) and b.get("type") == "text")
-    else:
-        return ""
+    return ""
+
+
+def _cc_text(message: dict, role: str) -> str:
+    """The human/assistant prose of one row — text blocks only, no thinking, tools or images."""
+    text = _cc_plain(message)
     if role == HUMAN:
         text = _CC_NOISE_RE.sub("", text)
     return text.strip()
 
 
-def _cc_rows(file: Path) -> list:
-    """Every JSON object in the file, with a clear error naming the line that failed."""
+def _cc_rows(file: Path, strict: bool = True) -> list:
+    """Every JSON object in the file, with a clear error naming the line that failed.
+    `strict=False` skips such a line instead — a live session's last line can be half-written."""
     rows = []
     with Path(file).open(encoding="utf-8") as handle:
         for number, line in enumerate(handle, start=1):
@@ -98,7 +104,8 @@ def _cc_rows(file: Path) -> list:
             try:
                 rows.append(json.loads(line))
             except json.JSONDecodeError as e:
-                raise ValueError(f"{Path(file).name}: line {number} is not JSON ({e.msg})") from e
+                if strict:
+                    raise ValueError(f"{Path(file).name}: line {number} is not JSON ({e.msg})") from e
     return rows
 
 
@@ -138,6 +145,79 @@ def claude_code(path: Path):
         conversation = _cc_session(file)
         if conversation:
             yield conversation
+
+
+# --- Claude Code sessions as exchanges (what recording writes) ----------------------------------
+
+_CC_COMMAND_RE = re.compile(r"\s*<command-(?:name|message)>")
+_CC_INTERRUPT_RE = re.compile(r"\[Request interrupted by user[^\]]*\]\Z")
+_CC_PASTE_MARK_RE = re.compile(r"^</?pasted_content(?: id=\"[^\"]*\")?>\n?", re.MULTILINE)
+
+
+@dataclass
+class Exchange:
+    """One human prompt and the model's final message to it. `assistant` is empty when the turn
+    ended without one: interrupted, cut off by an API error, or stopped on a tool call."""
+    human: str
+    assistant: str = ""
+    model: str | None = None
+    prompt_id: str | None = None
+    when: datetime | None = None
+
+
+def prompt_text(text: str) -> str:
+    """A prompt as the human wrote it: Claude Code's wrappers and pasted-text markers removed."""
+    return _CC_PASTE_MARK_RE.sub("", _CC_NOISE_RE.sub("", text or "")).strip()
+
+
+def _cc_is_tool_result(message: dict) -> bool:
+    content = message.get("content")
+    return isinstance(content, list) and any(
+        isinstance(b, dict) and b.get("type") == "tool_result" for b in content)
+
+
+def claude_code_exchanges(file: Path) -> list:
+    """One session file as exchanges, in order. Unlike `claude_code`, the assistant side is the
+    final message alone — text written between tool calls is working, not the answer — and a
+    slash-command turn is no exchange at all. Reads leniently: the session may still be running."""
+    found: list = []
+    current: Exchange | None = None  # None while the rows belong to no human prompt
+    for row in _cc_rows(file, strict=False):
+        if row.get("isSidechain"):
+            continue
+        kind, message = row.get("type"), row.get("message") or {}
+        if kind == "attachment":
+            queued = row.get("attachment") or {}
+            if (current and queued.get("type") == "queued_command"
+                    and queued.get("commandMode") == "prompt" and prompt_text(queued.get("prompt"))):
+                current.human += "\n\n" + prompt_text(queued["prompt"])
+        elif kind == "user":
+            if row.get("isMeta") or _cc_is_tool_result(message):
+                continue  # still inside the turn
+            raw = _cc_plain(message)
+            text = prompt_text(raw)
+            if _CC_INTERRUPT_RE.match(text):
+                if current:
+                    current.assistant, current.model = "", None
+                current = None
+            elif row.get("isCompactSummary") or _CC_COMMAND_RE.match(raw) or not text:
+                current = None
+            else:
+                current = Exchange(human=text, prompt_id=row.get("promptId"),
+                                   when=_when(row.get("timestamp")))
+                found.append(current)
+        elif kind == "assistant" and current:
+            if row.get("isApiErrorMessage") or message.get("model") == "<synthetic>":
+                continue
+            content = message.get("content")
+            for block in content if isinstance(content, list) else []:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "tool_use":
+                    current.assistant, current.model = "", None
+                elif block.get("type") == "text" and block.get("text", "").strip():
+                    current.assistant, current.model = block["text"].strip(), message.get("model")
+    return found
 
 
 # --- llm SQLite logs ---------------------------------------------------------------------------

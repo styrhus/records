@@ -17,11 +17,12 @@ from . import export as export_mod
 from . import pack as pack_mod
 from . import airtime, attach, booth, card, config, create, doctor, ignore, importer, mucke, myname
 from . import ollama
-from . import publish, redact, scan, stick, unpublish, verify, watch, werden, writer
+from . import publish, recording, redact, scan, stick, unpublish, verify, watch, werden, writer
 
 
 # own parser, own output — not JSON-on-stdout
-_PASSTHROUGH = {"doctor": doctor, "watch": watch, "scan": scan, "ignore": ignore}
+_PASSTHROUGH = {"doctor": doctor, "watch": watch, "scan": scan, "ignore": ignore,
+                "hook": recording}
 
 
 def _stdin_or(value: str) -> str:
@@ -221,12 +222,28 @@ def _build_parser() -> argparse.ArgumentParser:
     up.add_argument("--dir")
     up.add_argument("--dry-run", action="store_true", help="report what would change, write nothing")
 
+    rc = sub.add_parser("recording",
+                        help="start or stop hook-driven recording (/record, /all, /me, /esc)")
+    rca = rc.add_subparsers(dest="action", required=True)
+    rcs = rca.add_parser("start", help="create the record and arm this session's hooks")
+    rcs.add_argument("--session", required=True, help="the Claude Code session id")
+    rcs.add_argument("--mode", default="record", choices=recording.MODES)
+    rcs.add_argument("--arguments", default="",
+                     help="'[--from-start] #tags title' as typed to the skill, or '-' for stdin")
+    rcs.add_argument("--dir")
+    rcs.add_argument("--transcript", help="the session file; default: found by session id")
+    rcp = rca.add_parser("stop", help="end the recording, writing the turns the hooks missed")
+    rcp.add_argument("--session", required=True, help="the Claude Code session id")
+    rcp.add_argument("--only", default="", help="/esc's own argument, or '-' for stdin")
+    rcp.add_argument("--transcript", help="the session file; default: found by session id")
+
     # Registered for the help listing only — main() hands these straight to their own module,
     # which owns its flags and its human-readable rendering (see _PASSTHROUGH).
     for name, helptext in (("doctor", "report what will fail in this checkout"),
                            ("watch", "rebuild when a record changes — never commits or publishes"),
                            ("scan", "look for credential-shaped strings in the records"),
-                           ("ignore", "regenerate ignoreFiles from records/.recordsignore")):
+                           ("ignore", "regenerate ignoreFiles from records/.recordsignore"),
+                           ("hook", "take one Claude Code hook event on stdin (recording)")):
         sub.add_parser(name, help=helptext, add_help=False)
 
     return p
@@ -361,6 +378,17 @@ def main(argv: list[str] | None = None) -> int:
                             draft=args.draft, file=Path(args.file) if args.file else None,
                             endpoint=args.endpoint, model=args.model, timeout=args.timeout,
                             name=args.name or myname.load()))
+        elif args.cmd == "recording":
+            transcript = (Path(args.transcript) if args.transcript
+                          else recording.find_transcript(args.session))
+            if args.action == "start":
+                _emit(recording.start(args.session, _stdin_or(args.arguments).strip(),
+                                      mode=args.mode, records_dir=_records_dir(args),
+                                      transcript=transcript, name=myname.load(),
+                                      language=config.record_language(Path("."))))
+            else:
+                _emit(recording.stop(args.session, _stdin_or(args.only).strip(),
+                                     transcript=transcript))
         elif args.cmd == "redact":
             out = redact.redact(Path(args.record), args.turn, replace=args.replace,
                                 remove=args.remove, dry_run=args.dry_run, yes=args.yes)

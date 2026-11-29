@@ -342,6 +342,7 @@ _PASSTHROUGH_CASES = [
     ("watch", ["watch", "--interval", "2"], ["--interval", "2"]),
     ("scan", ["scan", "--dir", "/rec"], ["--dir", "/rec"]),
     ("ignore", ["ignore", "--check"], ["--check"]),
+    ("hook", ["hook"], []),
 ]
 
 
@@ -419,6 +420,45 @@ class _Stdin:
 
     def read(self) -> str:
         return self._text
+
+
+# --- recording: the skills' side of hook-driven recording -----------------------------------------
+
+@pytest.fixture
+def recording_surroundings(monkeypatch, no_saved_name):
+    """What `recording` looks up around the call: the session file and the site's language."""
+    monkeypatch.setattr(cli.recording, "find_transcript", lambda session: Path(f"/t/{session}.jsonl"))
+    monkeypatch.setattr(cli.config, "record_language", lambda *a, **k: "nb")
+
+
+def test_recording_start(capsys, monkeypatch, recording_surroundings):
+    spy = Spy({"recording": True})
+    monkeypatch.setattr(cli.recording, "start", spy)
+    code, out = run(capsys, ["recording", "start", "--session", "s1", "--mode", "me",
+                             "--arguments", "#tag A title", "--dir", "/rec"])
+    assert (code, out) == (0, {"recording": True})
+    assert spy.args == ("s1", "#tag A title")
+    assert spy.kwargs == {"mode": "me", "records_dir": Path("/rec"),
+                          "transcript": Path("/t/s1.jsonl"), "name": None, "language": "nb"}
+
+
+def test_recording_start_reads_the_arguments_from_stdin(capsys, monkeypatch, recording_surroundings):
+    spy = Spy()
+    monkeypatch.setattr(cli.recording, "start", spy)
+    monkeypatch.setattr(cli.sys, "stdin", _Stdin("Don't panic $(x)\n"))
+    run(capsys, ["recording", "start", "--session", "s1", "--arguments", "-", "--dir", "/rec",
+                 "--transcript", "/elsewhere.jsonl"])
+    assert spy.args == ("s1", "Don't panic $(x)")
+    assert (spy.kwargs["mode"], spy.kwargs["transcript"]) == ("record", Path("/elsewhere.jsonl"))
+
+
+def test_recording_stop(capsys, monkeypatch, recording_surroundings):
+    spy = Spy({"stopped": True})
+    monkeypatch.setattr(cli.recording, "stop", spy)
+    code, out = run(capsys, ["recording", "stop", "--session", "s1", "--only", "poet"])
+    assert (code, out) == (0, {"stopped": True})
+    assert spy.args == ("s1", "poet")
+    assert spy.kwargs == {"transcript": Path("/t/s1.jsonl")}
 
 
 # --- the file is only "one smoke test per subcommand" while something checks it ------

@@ -106,6 +106,18 @@ All of these work without a model:
 
 The AI-only skills (`/poet`, `/pirate`, `/eq`, `/bff`, `/spellcorrect`, `/diff-*`, `/review`, `/phil-gc`) remain in `.ai/skills/` and are available in Claude Code.
 
+### Recording in Claude Code
+
+In Claude Code the recording skills are mechanical too: the model is in the conversation, but it does not write the record. Two commands carry that, and no one types them — the skills and Claude Code's hooks run them:
+
+| Command | What it does |
+|---------|-------------|
+| `records recording start --session <id> [--mode record\|all\|me] [--arguments <text>\|-]` | Run by `/record`, `/all`, `/me`: creates the record and a marker for this session. A leading `--from-start` in the arguments also writes the conversation so far, read from Claude Code's session file. With no arguments while already recording, it reattaches and writes the turns the hooks missed. |
+| `records recording stop --session <id> [--only <mode>\|-]` | Run by `/esc`: writes the turns the hooks missed, removes the marker, reports the path and whether the record has a `language:`. |
+| `records hook` | Run by Claude Code on `UserPromptSubmit`, `UserPromptExpansion` and `Stop`, with the event as JSON on stdin: pairs each prompt with the model's final message and appends the turn, signed with the model the session file names. Slash-command turns are skipped. Prints nothing; does nothing in a session that is not recording. |
+
+Markers live under `$RECORDS_STATE_DIR`, else `$XDG_STATE_HOME/records`, else `~/.local/state/records`. Setup and the settings snippet for resumed sessions: [docs/install.md](../../docs/install.md#claude-code-or-any-ai-coding-agent).
+
 ## The Engine's Own Commands
 
 These have no slash-command counterpart — they are the CLI's, and they need no model either:
@@ -128,7 +140,8 @@ These have no slash-command counterpart — they are the CLI's, and they need no
 | `records ignore [--check]` | Translate `records/.recordsignore` into the site config's generated `ignoreFiles:` block, so Hugo and `book.lua` both honour it. `--check` reports drift and writes nothing. |
 
 `doctor`, `watch`, `scan` and `ignore` print human-readable text and own their flags (`--json`
-for machine output); every other command emits JSON on stdout like the rest of the CLI.
+for machine output), and `hook` prints nothing at all; every other command emits JSON on stdout
+like the rest of the CLI.
 
 ## Honest Degradations
 

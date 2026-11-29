@@ -14,6 +14,7 @@ _MAXDEPTH = 5
 _CONTENTDIR = re.compile(r"^contentDir:\s*(.*?)\s*(?:#.*)?$")
 DEFAULT_THEME = "Fuglekasse"  # book.lua's fallback — keep in sync
 _THEME = re.compile(r"^theme:\s*(.*?)\s*(?:#.*)?$")
+_RECORDLANGUAGE = re.compile(r"^\s+recordLanguage:\s*(.*?)\s*(?:#.*)?$")
 
 
 def find_hugo_configs(start: Path) -> list[Path]:
@@ -68,6 +69,21 @@ def read_theme(hugo_yaml: Path, default: str = DEFAULT_THEME) -> str:
     except OSError:
         pass
     return default
+
+
+def record_language(start: Path = Path(".")) -> str | None:
+    """`params.recordLanguage` of the site config found from `start` — the `language:` a new
+    recording is given. None when no config is found or the line is absent or commented."""
+    configs = find_hugo_configs(Path(start))
+    try:
+        lines = configs[0].read_text(encoding="utf-8").splitlines() if configs else []
+    except OSError:
+        return None
+    for line in lines:
+        m = _RECORDLANGUAGE.match(line)
+        if m:
+            return m.group(1).strip().strip('"').strip("'") or None
+    return None
 
 
 def discover_records_dir(start: Path = Path(".")) -> tuple[Path, bool]:

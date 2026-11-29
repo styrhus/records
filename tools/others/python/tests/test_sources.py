@@ -129,6 +129,149 @@ def test_claude_code_is_registered():
     assert sources.PARSERS["claude-code"] is sources.claude_code
 
 
+# --- Claude Code sessions as exchanges (what recording writes) ----------------------------------
+
+def _prompt(text, pid, ts="2026-11-29T10:00:00Z", **extra):
+    return {"type": "user", "sessionId": "s", "promptId": pid, "timestamp": ts,
+            "message": {"role": "user", "content": text}, **extra}
+
+
+def _reply(*blocks, model="claude-fable-5-2", **extra):
+    return {"type": "assistant", "sessionId": "s", "timestamp": "2026-11-29T10:00:05Z",
+            "message": {"role": "assistant", "model": model, "content": list(blocks)}, **extra}
+
+
+def _say(text):
+    return {"type": "text", "text": text}
+
+
+TOOL_CALL = {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "ls"}}
+
+
+def _tool_result(pid):
+    return _prompt([{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}], pid)
+
+
+def exchanges(tmp_path, rows):
+    f = tmp_path / "session.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    return sources.claude_code_exchanges(f)
+
+
+def test_exchanges_pair_a_prompt_with_the_final_message_only(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("fix the bug", "p1"),
+        _reply(_say("Let me look at the file.")),
+        _reply(TOOL_CALL),
+        _tool_result("p1"),
+        _reply(_say("Fixed: the loop was off by one.")),
+    ])
+    assert [(e.prompt_id, e.human, e.assistant, e.model) for e in found] == [
+        ("p1", "fix the bug", "Fixed: the loop was off by one.", "claude-fable-5-2")]
+
+
+def test_exchanges_have_no_reply_when_the_turn_ended_on_a_tool_call(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("fix the bug", "p1"),
+        _reply(_say("Let me look at the file.")),
+        _reply(TOOL_CALL),
+    ])
+    assert [(e.human, e.assistant) for e in found] == [("fix the bug", "")]
+
+
+def test_exchanges_skip_slash_command_turns(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("<command-message>record</command-message>\n<command-name>/record</command-name>"
+                "\n<command-args>#tag Title</command-args>", "p1"),
+        _prompt("Base directory for this skill: /x/skills/record", "p1", isMeta=True),
+        _reply(_say("Recording.")),
+        _prompt("what is a monad?", "p2"),
+        _reply(_say("A monoid in the category of endofunctors.")),
+    ])
+    assert [e.human for e in found] == ["what is a monad?"]
+
+
+def test_exchanges_keep_the_reply_given_before_a_background_notification(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("start the build", "p1"),
+        _reply(_say("Started it in the background.")),
+        _prompt("<task-notification>\n<task-id>t1</task-id>\n</task-notification>", "p2"),
+        _reply(_say("The build finished.")),
+    ])
+    assert [(e.human, e.assistant) for e in found] == [
+        ("start the build", "Started it in the background.")]
+
+
+def test_exchanges_skip_the_compaction_summary(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("This session is being continued from a previous conversation.", "p1",
+                isCompactSummary=True),
+        _prompt("and then?", "p2"),
+        _reply(_say("Then it rains.")),
+    ])
+    assert [e.human for e in found] == ["and then?"]
+
+
+def test_exchanges_join_a_message_queued_while_the_model_worked(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("run the tests", "p1"),
+        _reply(TOOL_CALL),
+        {"type": "attachment", "sessionId": "s",
+         "attachment": {"type": "queued_command", "prompt": "and the linter", "commandMode": "prompt"}},
+        _tool_result("p1"),
+        _reply(_say("Both pass.")),
+    ])
+    assert [(e.human, e.assistant) for e in found] == [("run the tests\n\nand the linter", "Both pass.")]
+
+
+def test_exchanges_leave_an_interrupted_turn_without_a_reply(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("write an essay", "p1"),
+        _reply(_say("Once upon a")),
+        _prompt([{"type": "text", "text": "[Request interrupted by user]"}], "p1"),
+        _prompt("never mind", "p2"),
+        _reply(_say("Fine.")),
+    ])
+    assert [(e.human, e.assistant) for e in found] == [("write an essay", ""), ("never mind", "Fine.")]
+
+
+def test_exchanges_ignore_the_api_error_shown_in_place_of_a_reply(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("hello", "p1"),
+        _reply(_say("You've hit your 5-hour limit"), model="<synthetic>", isApiErrorMessage=True),
+    ])
+    assert [(e.human, e.assistant, e.model) for e in found] == [("hello", "", None)]
+
+
+def test_exchanges_strip_ide_tags_and_pasted_text_markers(tmp_path):
+    found = exchanges(tmp_path, [_prompt(
+        "<ide_opened_file>The user opened the file /x/a.md in the IDE.</ide_opened_file>"
+        "From my workstation:\n\n<pasted_content id=\"a4e5\">\n> curl -m 8 example.org\n"
+        "</pasted_content id=\"a4e5\">\n\nwhy?", "p1")])
+    assert [e.human for e in found] == ["From my workstation:\n\n> curl -m 8 example.org\n\nwhy?"]
+
+
+def test_exchanges_drop_subagent_rows(tmp_path):
+    found = exchanges(tmp_path, [
+        _prompt("summarise the repo", "p1"),
+        _prompt("You are a subagent. Read everything.", "p9", isSidechain=True),
+        _reply(_say("Subagent report."), isSidechain=True),
+        _reply(_say("It is a Hugo site.")),
+    ])
+    assert [(e.human, e.assistant) for e in found] == [("summarise the repo", "It is a Hugo site.")]
+
+
+def test_exchanges_carry_the_time_the_prompt_was_sent(tmp_path):
+    found = exchanges(tmp_path, [_prompt("hello", "p1", ts="2026-11-29T10:00:00Z")])
+    assert found[0].when == datetime(2026, 11, 29, 10, 0, tzinfo=timezone.utc).astimezone()
+
+
+def test_exchanges_read_a_session_file_that_is_still_being_written(tmp_path):
+    f = tmp_path / "session.jsonl"
+    f.write_text(json.dumps(_prompt("hello", "p1")) + "\n" + '{"type":"assistant","mess')
+    assert [e.human for e in sources.claude_code_exchanges(f)] == ["hello"]
+
+
 # --- llm SQLite logs ---------------------------------------------------------------------------
 
 LLM_SCHEMA = """

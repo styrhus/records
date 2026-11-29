@@ -123,3 +123,23 @@ def test_resolve_records_dir_is_unchanged_by_the_split(tmp_path):
     assert config.resolve_records_dir(tmp_path) == config.discover_records_dir(tmp_path)[0]
     (tmp_path / "records").mkdir()
     assert config.resolve_records_dir(tmp_path) == config.discover_records_dir(tmp_path)[0]
+
+
+# --- params.recordLanguage: the language new recordings are given --------------------------------
+
+def test_record_language_reads_the_sites_param(tmp_path):
+    hugo = tmp_path / "tools" / "hugo"
+    _mk(hugo)
+    (hugo / "hugo.yaml").write_text("params:\n  recordLanguage: nb  # every record here\n")
+    assert config.record_language(tmp_path) == "nb"
+
+
+def test_record_language_is_unset_while_the_line_is_commented(tmp_path):
+    hugo = tmp_path / "tools" / "hugo"
+    _mk(hugo)
+    (hugo / "hugo.yaml").write_text("params:\n  # recordLanguage: nb\n")
+    assert config.record_language(tmp_path) is None
+
+
+def test_record_language_is_unset_without_a_site_config(tmp_path):
+    assert config.record_language(tmp_path) is None

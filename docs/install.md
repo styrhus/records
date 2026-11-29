@@ -101,6 +101,42 @@ The `.ai/skills/` directory holds the conversation skills (`/record`, `/all`, `/
 `/gc`, `/gcp`, `/cpd`, …). `.claude/skills/` symlinks into it, so a Claude Code session in this
 checkout has them already. They write the same files the CLI does.
 
+**Recording in Claude Code is mechanical** once the CLI from section 1 is installed. `/record`,
+`/all` and `/me` have the engine create the file, and Claude Code's own hooks then append each
+turn as it ends: your message and the model's final answer, without the tool calls in between.
+The model takes no part, so nothing is paraphrased, shortened or forgotten in a long session.
+Turns that are slash commands (`/stick`, `/airtime`, `/esc` itself) are not recorded.
+
+- `/record --from-start [#tag] [title]` also writes the conversation so far, read from Claude
+  Code's session file — for the conversation you only later decide to keep. The record is dated
+  at its first message. `/all` and `/me` take the flag too.
+- `/esc` stops the recording.
+- Every new recording gets `language: <code>` from `params.recordLanguage` in `hugo.yaml`. With
+  the param unset, `/esc` has the model name the language the conversation was in.
+
+**Resumed sessions.** The hooks come with the skill, and Claude Code drops a skill's hooks when
+the session's process ends. Reopen a recorded conversation later and its new turns are no longer
+written as they happen; `/esc` writes the missing ones from the session file when you stop, and
+so does a second `/record`. To have them written live in resumed sessions too, register the same
+hook in your Claude Code settings — `~/.claude/settings.json` for every project, or
+`.claude/settings.json` for one:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "command -v records >/dev/null 2>&1 || exit 0; records hook; [ $? -ne 1 ] || exit 1"}]}],
+    "UserPromptExpansion": [{"hooks": [{"type": "command", "command": "command -v records >/dev/null 2>&1 || exit 0; records hook; [ $? -ne 1 ] || exit 1"}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "command -v records >/dev/null 2>&1 || exit 0; records hook; [ $? -ne 1 ] || exit 1"}]}]
+  }
+}
+```
+
+It does nothing in a session that is not recording, and a turn is written once however many
+times the hook is registered.
+
+Without the CLI, or in an agent that has no such hooks (Codex, Mistral Vibe), the skills fall
+back to the model writing the transcript itself; `manual.md` beside each skill is that procedure.
+
 ## 3. Using the panel
 
 Identical in all three editors:

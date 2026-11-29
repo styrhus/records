@@ -146,6 +146,11 @@ params:
   # "./deploy.sh", "../deploy.sh" or "make -C ../.. deploy".
   # deployCommand: ./deploy.sh
 
+  # Language written into every new recording's frontmatter (language: nb) when
+  # /record, /all or /me record through the records engine (Claude Code).
+  # Commented out = /esc has the model name the conversation's language.
+  # recordLanguage: nb
+
   # Local publishing via `records publish` (no CI needed): build, then deliver.
   #   pages-branch — force-push the built site to publishBranch on publishRemote
   #                  (Codeberg serves branch "pages" natively; GitHub: Settings
