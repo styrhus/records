@@ -49,8 +49,9 @@
     {{- /* Display title, same rule as baseof.html: the hand-written one, else
            the timestamp slug through dateTitleFormat. Plain text, no markup. */ -}}
     {{- $title := .Title -}}
+    {{- $date := .Date -}}
     {{- if not $title }}{{ $title = .File.ContentBaseName }}{{ end -}}
-    {{- with site.Params.dateTitleFormat }}{{ if findRE `^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}$` $title }}{{ $title = time.Format . $.Date }}{{ end }}{{ end -}}
+    {{- with site.Params.dateTitleFormat }}{{ if findRE `^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}$` $title }}{{ $title = time.Format . $date }}{{ end }}{{ end -}}
     {{- $link := cond $onePage (printf "%s#%s" site.Home.Permalink (path.Base .RelPermalink)) .Permalink -}}
     {{- $c := partial "strip-signatures.html" .Content -}}
     {{- $c = partial "resolve-attachments.html" (dict "content" $c "page" .) -}}

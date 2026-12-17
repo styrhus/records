@@ -41,8 +41,9 @@
 {{- range $items -}}
   {{- /* Display title, same rule as baseof.html and rss.xml. */ -}}
   {{- $title := .Title -}}
+  {{- $date := .Date -}}
   {{- if not $title }}{{ $title = .File.ContentBaseName }}{{ end -}}
-  {{- with site.Params.dateTitleFormat }}{{ if findRE `^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}$` $title }}{{ $title = time.Format . $.Date }}{{ end }}{{ end -}}
+  {{- with site.Params.dateTitleFormat }}{{ if findRE `^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}$` $title }}{{ $title = time.Format . $date }}{{ end }}{{ end -}}
   {{- $c := partial "strip-signatures.html" .Content -}}
   {{- $c = replaceRE `(?i)<h2 id="(?:human|user|assistant)[^"]*">[^<]*</h2>` " " $c -}}
   {{- /* The ```assistant fence's own label, added by the render hook, is chrome

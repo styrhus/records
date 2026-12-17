@@ -14,6 +14,8 @@ Hugo minor releases; a byte blob does not. The golden apparatus exists in
 are no samples yet.
 """
 
+import json
+
 import pytest
 
 from conftest import THEMES, main_of
@@ -202,3 +204,19 @@ def test_webring_and_profile_are_absent_when_unset(hugo_site):
     home = _page(hugo_site(TWO_RECORDS, theme="Postkasse") / "index.html")
     for mark in ('class="webring"', 'rel="me"', 'rel="ssh-key"', 'class="h-card"'):
         assert mark not in home
+
+
+def test_untitled_records_keep_their_own_date_in_the_feed_and_the_search_index(
+        hugo_site, monkeypatch):
+    """Both templates run on the home page, so a stray ``$.Date`` is the home page's date."""
+    monkeypatch.setenv("HUGO_DISABLEKINDS", "taxonomy term")
+    public = hugo_site(
+        [dict(name=f"2026-0{m}-05_10-00", title="", date=f"2026-0{m}-05T10:00:00+01:00", body=TURNS)
+         for m in (1, 2)],
+        theme="Postkasse",
+        params='  dateTitleFormat: "02. January 2006"\noutputs:\n  home: [html, rss, json]\n')
+    wanted = ["05. February 2026", "05. January 2026"]
+    items = (public / "index.xml").read_text(encoding="utf-8").split("<item>")[1:]
+    assert [i.split("<title>")[1].split("</title>")[0] for i in items] == wanted
+    index = json.loads((public / "index.json").read_text(encoding="utf-8"))
+    assert [r["t"] for r in index["r"]] == wanted
