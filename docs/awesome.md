@@ -66,6 +66,9 @@ disappears, while `repoURL` keeps rewriting relative links inside records.
 Add a `records/LICENSE.md` and a license link appears too. Its `title:` becomes
 the link text — any language works (`title: Lizenz`); without one it reads "License".
 
+With the Postkasse theme the footer can also carry a webring and a small profile
+line — see [join a webring](ring.md).
+
 ## The error page
 
 Broken links land on the theme's default 404 page. To write your own, add a

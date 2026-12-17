@@ -547,6 +547,31 @@ skipped. The `<site>` label defaults to your `baseURL` host; `params.commentSite
 under a custom domain the build does not know about). **Unset by default**, and the PDF/EPUB books
 never include them.
 
+## Webring and profile
+
+Three settings, all unset by default, let a site join a webring such as the
+[IndieWeb Webring](https://xn--sr8hvo.ws). Postkasse only; the PDF/EPUB books never include them.
+
+```yaml
+params:
+  webringURL: https://xn--sr8hvo.ws
+  relMe: [https://codeberg.org/you]
+  hCard:
+    name: Your Name
+    photo: me.jpg
+    note: A short bio.
+```
+
+- `webringURL` puts `← IndieWeb Webring →` in the footer of every page. Any ring with `/previous` and
+  `/next` addresses works; `webringName` changes the text.
+- `relMe` lists profiles that are you. Each becomes a hidden `<link rel="me">` on the home page.
+- `hCard` shows a small profile line in the home page footer, marked up as an
+  [h-card](https://indieweb.org/h-card). `name` falls back to the site title, and `photo` is a file
+  in `static/`.
+
+[`docs/ring.md`](../../../../docs/ring.md) is the guide: how to join, what the ring checks, and why the
+site needs to live at a domain root.
+
 ## Demo mode
 
 `params.demoMode` (default `false`) renders the theme-shipped demo records — content files carrying

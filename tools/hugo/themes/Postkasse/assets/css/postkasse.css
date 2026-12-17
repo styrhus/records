@@ -209,6 +209,10 @@ main:not(.filter-active):has(#chapter-toggle:not(:checked)) details.chapter:not(
 main:not(.filter-active):has(#chapter-toggle:not(:checked)) details.chapter-latest > summary { display: none; }
 footer { margin-top: 4rem; font-size: 0.85em; color: var(--dim); }
 footer sup { font-size: 0.7em; }
+/* Profile line (params.hCard) and webring links (params.webringURL). */
+.h-card { margin-bottom: 1rem; }
+.h-card .u-photo { width: 2.5rem; height: 2.5rem; margin-right: 0.4rem; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+.webring { margin-top: 1rem; }
 /* Optional brand mark, pinned to the viewport corner (params.logo). */
 .site-logo { position: fixed; right: 1rem; bottom: 1rem; width: 48px; height: auto; }
 /* params.logoSize steps up only above phone width; narrow screens keep the default. */
@@ -287,7 +291,7 @@ footer sup { font-size: 0.7em; }
 /* Paper gets the light palette (the dark queries above are screen-only) and none of the fixed widgets. */
 @media print {
   :root { color-scheme: light; }
-  .toc, .filter, .spotify, .site-logo, .scroll-to-top, .sticky-nav, .search, .chapter-toggle { display: none; }
+  .toc, .filter, .spotify, .site-logo, .scroll-to-top, .sticky-nav, .search, .chapter-toggle, .webring { display: none; }
   .assistant-block { --ab-bg: transparent; --ab-fg: var(--fg); --ab-code: var(--surface); border: 1px solid var(--dim); }
   .assistant-block { --hl-comment: inherit; --hl-keyword: inherit; --hl-string: inherit; --hl-number: inherit; --hl-func: inherit; --hl-builtin: inherit; --hl-var: inherit; }
   .assistant-block a { color: var(--accent); }

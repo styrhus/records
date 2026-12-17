@@ -135,3 +135,58 @@ def test_chapter_toggle_is_absent_when_off(hugo_site):
     public = hugo_site(CHAPTER_RECORDS, theme="Postkasse", params="  pageMode: single\n")
     index = main_of(public / "index.html")
     assert "chapter-toggle" not in index and "chapter-latest" not in index
+
+
+RING = """  webringURL: https://ring.test{slash}
+  relMe: [https://forge.test/me, "mailto:me@example.test"]
+"""
+
+
+def _page(path):
+    """The whole page: ``main_of`` cuts off the footer and the head."""
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("slash", ["", "/"])
+def test_webring_links_stand_in_every_footer(hugo_site, slash):
+    """The ring's checker looks for exactly ``<ring>/previous`` and ``/next``."""
+    public = hugo_site(TWO_RECORDS, theme="Postkasse", params=RING.format(slash=slash))
+    for page in ("index.html", "first/index.html"):
+        html = _page(public / page)
+        assert 'href="https://ring.test/previous"' in html, page
+        assert 'href="https://ring.test/next"' in html, page
+        assert '<a href="https://ring.test">IndieWeb Webring</a>' in html, page
+
+
+def test_rel_me_links_are_in_the_home_head_only(hugo_site):
+    public = hugo_site(TWO_RECORDS, theme="Postkasse", params=RING.format(slash=""))
+    home = _page(public / "index.html").split("</head>")[0]
+    assert '<link rel="me" href="https://forge.test/me">' in home
+    assert '<link rel="me" href="mailto:me@example.test">' in home
+    assert 'rel="me"' not in _page(public / "first" / "index.html")
+
+
+def test_h_card_names_the_site_owner_on_the_home_page(hugo_site, monkeypatch):
+    """``u-url u-uid`` equal to the page's own address makes it representative."""
+    monkeypatch.setenv("HUGO_BASEURL", "https://me.test/")
+    public = hugo_site(TWO_RECORDS, theme="Postkasse", params=(
+        "  hCard:\n    name: Ola\n    photo: me.jpg\n    note: Writes things down.\n"))
+    home = _page(public / "index.html")
+    assert '<a class="p-name u-url u-uid" href="https://me.test/">Ola</a>' in home
+    assert '<img class="u-photo" src="/me.jpg" alt="">' in home
+    assert '<span class="p-note">Writes things down.</span>' in home
+    assert 'class="h-card"' not in _page(public / "first" / "index.html")
+
+
+def test_h_card_name_falls_back_to_the_site_title(hugo_site):
+    public = hugo_site(TWO_RECORDS, theme="Postkasse",
+                       params="  hCard:\n    note: Only a note.\n")
+    home = _page(public / "index.html")
+    assert ">throwaway</a>" in home.split('class="h-card"')[1]
+    assert "u-photo" not in home
+
+
+def test_webring_and_profile_are_absent_when_unset(hugo_site):
+    home = _page(hugo_site(TWO_RECORDS, theme="Postkasse") / "index.html")
+    for mark in ('class="webring"', 'rel="me"', 'class="h-card"'):
+        assert mark not in home

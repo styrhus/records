@@ -29,6 +29,9 @@
   <link rel="stylesheet" href="{{ partial "asset-url.html" $css }}">
   {{- $js := resources.Get "js/postkasse.js" | minify | fingerprint }}
   <script src="{{ partial "asset-url.html" $js }}" defer></script>
+  {{- if .IsHome }}{{ range site.Params.relMe }}
+  <link rel="me" href="{{ . }}">
+  {{- end }}{{ end }}
   {{ partial "head-extra.html" . }}
 </head>
 <body>
@@ -38,6 +41,14 @@
     {{ block "main" . }}{{ end }}
   </main>
   <footer>
+    {{- /* u-url + u-uid equal to the page's own address mark this as the site owner's card. */ -}}
+    {{- if .IsHome }}{{ with site.Params.hCard }}
+    <div class="h-card">
+      {{ with .photo }}<img class="u-photo" src="{{ partial "static-url.html" . }}" alt="">{{ end }}
+      <a class="p-name u-url u-uid" href="{{ site.Home.Permalink }}">{{ or .name site.Title }}</a>
+      {{ with .note }}<span class="p-note">{{ . }}</span>{{ end }}
+    </div>
+    {{- end }}{{ end }}
     {{ with site.GetPage "/license" }}<a href="{{ .RelPermalink }}">{{ or .Title "License" }}</a>{{ end }}
     {{ with site.Params.pdf }}<a href="{{ partial "static-url.html" . }}">Get PDF</a>{{ end }}
     {{ with site.Params.epub }}<a href="{{ partial "static-url.html" . }}">Get EPUB</a>{{ end }}
@@ -46,6 +57,14 @@
     {{ with site.Params.insidesBranch }}<sup><a href="{{ partial "repo-link.html" (dict "kind" "tree" "branch" .) }}">{{ . }}</a></sup>{{ end }}
     {{ with site.Params.repoURL }}<sup><a href="{{ . }}">{{ replaceRE `^https?://` "" . }}</a></sup>{{ end }}
     {{ end }}
+    {{- /* The ring finds the neighbours from the Referer, so a host-wide no-referrer must not win. */ -}}
+    {{- with site.Params.webringURL }}{{ $ring := strings.TrimSuffix "/" . }}{{ $name := site.Params.webringName }}
+    <nav class="webring" aria-label="{{ $name }}">
+      <a href="{{ $ring }}/previous" referrerpolicy="origin" aria-label="Previous site in {{ $name }}">←</a>
+      <a href="{{ $ring }}">{{ $name }}</a>
+      <a href="{{ $ring }}/next" referrerpolicy="origin" aria-label="Next site in {{ $name }}">→</a>
+    </nav>
+    {{- end }}
   </footer>
   {{- with site.Params.logo }}
   {{- $size := lower (default "default" site.Params.logoSize) }}
