@@ -1,0 +1,24 @@
+{{- /* SPDX-FileCopyrightText: 2026 tb4 */ -}}
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+
+{{- /* A record's toot URL, or "". `mastodon:` front matter wins (an address, or false for none);
+       else data/mastodon.json, written by `records toot find`, under any address the record has had. */ -}}
+{{ $toot := "" }}
+{{ $own := .Params.mastodon }}
+{{ if isset .Params "mastodon" }}
+  {{ if $own }}
+    {{ if findRE `^https?://` (string $own) }}{{ $toot = string $own }}
+    {{ else }}{{ warnf "Postkasse: %s: mastodon: takes a toot's address or false, got %q" .File.Path (string $own) }}{{ end }}
+  {{ end }}
+{{ else if site.Params.mastodonAccount }}
+  {{ $slug := path.Base .RelPermalink }}
+  {{ $code := partial "anchor-code.html" . }}
+  {{ $toots := dict }}
+  {{ with hugo.Data.mastodon }}{{ $toots = .toots | default dict }}{{ end }}
+  {{ $home := site.Home.Permalink }}
+  {{ range slice (partial "mastodon-url.html" .) .Permalink (absURL (printf "s/%s/" $code))
+       (printf "%s#%s" $home $slug) (printf "%s#%s" $home $code) }}
+    {{ if not $toot }}{{ $toot = or (index $toots .) (index $toots (strings.TrimSuffix "/" .)) "" }}{{ end }}
+  {{ end }}
+{{ end }}
+{{ return $toot }}

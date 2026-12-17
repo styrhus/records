@@ -136,6 +136,7 @@ These have no slash-command counterpart — they are the CLI's, and they need no
 | `records watch` | Rebuild when a record changes. Never commits, never pushes, never publishes. |
 | `records redact <record> --turn N (--remove \| --replace <text>)` | Rewrite one turn in place, leaving a `[redacted]` seam — `--remove` leaves the marker alone, `--replace` puts text beside it. Shows the diff and asks first (`--dry-run`, `--yes`); never touches git, and every run states what remains. |
 | `records unpublish <record>` | Draft a record out of the site, the books and the pages branch; `--tombstone` leaves a stub at the old URL, `--restore` brings it back. Empty the output dir before publishing — Hugo overwrites, it does not delete. |
+| `records toot find --site <url>` / `records toot post [--dry-run]` | The "Discuss on Mastodon" links: `find` looks up the posts that link to the site before a build (`bin/build.sh` runs it), `post` writes one for each published record that has none. Needs `params.mastodonAccount`; posting also needs `params.mastodonSince` and `MASTODON_TOKEN`. See `docs/comments.md`. |
 | `records scan [<path>]` | Look for credential-shaped strings in the records. Heuristic, and it says so; matches are masked, never printed in full. Non-zero exit on any finding. |
 | `records ignore [--check]` | Translate `records/.recordsignore` into the site config's generated `ignoreFiles:` block, so Hugo and `book.lua` both honour it. `--check` reports drift and writes nothing. |
 

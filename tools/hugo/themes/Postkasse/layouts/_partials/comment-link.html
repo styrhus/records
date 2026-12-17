@@ -1,8 +1,14 @@
 {{- /* SPDX-FileCopyrightText: 2026 tb4 */ -}}
 {{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
 
-{{- /* Comment link (params.commentURL): opens a prefilled issue titled [site - #slug] for this record. */ -}}
-{{- if and site.Params.commentURL (ne .File.ContentBaseName "LICENSE") -}}
+{{- /* Comment link (params.commentURL): opens a prefilled issue titled [site - #slug] for this record.
+       Beside it, or alone, the link to the record's toot when it has one (mastodon-toot.html). */ -}}
+{{- $toot := partial "mastodon-toot.html" . -}}
+{{- if and (or site.Params.commentURL $toot) (ne .File.ContentBaseName "LICENSE") -}}
 {{- $site := or site.Params.commentSite (urls.Parse site.BaseURL).Host -}}
-<p class="post-date"><a href="{{ site.Params.commentURL }}?{{ querify "title" (printf "[%s - #%s]: " $site (path.Base .RelPermalink)) | safeURL }}">Comment</a></p>
+<p class="post-date">
+{{- if site.Params.commentURL }}<a href="{{ site.Params.commentURL }}?{{ querify "title" (printf "[%s - #%s]: " $site (path.Base .RelPermalink)) | safeURL }}">Comment</a>{{ end -}}
+{{- if and site.Params.commentURL $toot }} · {{ end -}}
+{{- with $toot }}<a href="{{ . }}">Discuss on Mastodon</a>{{ end -}}
+</p>
 {{- end -}}

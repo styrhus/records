@@ -67,7 +67,8 @@ Add a `records/LICENSE.md` and a license link appears too. Its `title:` becomes
 the link text — any language works (`title: Lizenz`); without one it reads "License".
 
 With the Postkasse theme the footer can also carry a webring and a small profile
-line — see [join a webring](ring.md).
+line — see [join a webring](ring.md). Records can link to a Mastodon post about
+them, so readers have somewhere to reply — see [discuss on Mastodon](comments.md).
 
 ## The error page
 

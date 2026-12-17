@@ -377,6 +377,15 @@ params:
   # commentURL: https://codeberg.org/you/yourrepo/issues/new
   # commentSite: example.com
 
+  # "Discuss on Mastodon" links (theme: Postkasse only): each record links to the
+  # toot about it, so readers reply from their own server. A toot counts when the
+  # account posted it publicly with a link to the record. With mastodonSince and a
+  # MASTODON_TOKEN secret, CI toots records dated from that day on. In a record's
+  # front matter, `mastodon: <address>` names a toot by hand and `mastodon: false`
+  # keeps the record out. See docs/comments.md.
+  # mastodonAccount: "@you@your.instance"
+  # mastodonSince: 2026-12-18
+
   # Webring links (theme: Postkasse only): "← name →" in the footer of every
   # page. Works with any ring that has /previous and /next addresses; the one
   # below is the IndieWeb Webring. Needs a site at a domain root — see

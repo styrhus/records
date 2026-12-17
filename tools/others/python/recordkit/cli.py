@@ -17,7 +17,8 @@ from . import export as export_mod
 from . import pack as pack_mod
 from . import airtime, attach, booth, card, config, create, doctor, ignore, importer, mucke, myname
 from . import ollama
-from . import publish, recording, redact, scan, stick, unpublish, verify, watch, werden, writer
+from . import publish, recording, redact, scan, stick, toot, unpublish, verify, watch, werden
+from . import writer
 
 
 # own parser, own output — not JSON-on-stdout
@@ -124,6 +125,18 @@ def _build_parser() -> argparse.ArgumentParser:
     pb.add_argument("--dry-run", action="store_true", help="build, then report without delivering")
     pb.add_argument("--yes", action="store_true",
                     help="skip the force-push confirmation (pages-branch; required non-interactively)")
+
+    tt = sub.add_parser("toot", help="one Mastodon post per record, and the links to them")
+    tta = tt.add_subparsers(dest="action", required=True)
+    ttf = tta.add_parser("find", help="look up the toots that link to this site, before a build")
+    ttf.add_argument("--site", required=True, help="the site's public URL")
+    ttf.add_argument("--repo", default=".")
+    ttp = tta.add_parser("post", help="toot the published records that have none (MASTODON_TOKEN)")
+    ttp.add_argument("--out", help="the built site (default: <repo>/public)")
+    ttp.add_argument("--limit", type=int, default=toot.MAX_POSTS,
+                     help="refuse to post anything when more than this many wait (default: %(default)s)")
+    ttp.add_argument("--dry-run", action="store_true", help="print the toots, post nothing")
+    ttp.add_argument("--repo", default=".")
 
     mn = sub.add_parser("myname", help="save the user's name (/myname)")
     mn.add_argument("name")
@@ -317,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
                                     push=args.push, deploy=args.deploy))
         elif args.cmd == "publish":
             _emit(publish.publish(Path(args.repo), dry_run=args.dry_run, yes=args.yes))
+        elif args.cmd == "toot":
+            if args.action == "find":
+                _emit(toot.find(Path(args.repo), args.site))
+            else:
+                _emit(toot.post(Path(args.repo), Path(args.out) if args.out else None,
+                                limit=args.limit, dry_run=args.dry_run))
         elif args.cmd == "myname":
             _emit(myname.save(args.name, Path(args.memory_dir) if args.memory_dir else None))
         elif args.cmd == "mucke":

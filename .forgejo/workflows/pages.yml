@@ -79,3 +79,31 @@ jobs:
           server: ${{ vars.PAGES_SERVER || vars.PAGES_HOST || 'codeberg.page' }}
           token: ${{ forge.token }}
           source: public/
+
+      # One toot per new record (docs/comments.md). Does nothing without
+      # params.mastodonAccount and the MASTODON_TOKEN secret.
+      - name: Post to Mastodon
+        id: toot
+        run: |
+          if command -v python3 >/dev/null 2>&1 && [ -d tools/others/python/recordkit ]; then
+            PYTHONPATH="$(pwd)/tools/others/python" python3 -m recordkit toot post --out "$GITHUB_WORKSPACE/public"
+          fi
+        env:
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+
+      # Only after a toot: build and deploy once more, so its link shows.
+      - name: Build with the new toots
+        if: steps.toot.outputs.posted != ''
+        run: ./bin/build.sh "$GITHUB_WORKSPACE/public"
+        env:
+          PAGES_HOST: ${{ vars.PAGES_HOST }}
+          FORGE_URL: ${{ vars.FORGE_URL }}
+
+      - name: Deploy the new links
+        if: steps.toot.outputs.posted != ''
+        uses: ${{ vars.PAGES_ACTION || 'https://codeberg.org/git-pages/action' }}@v2
+        with:
+          site: ${{ env.DEPLOY_URL }}
+          server: ${{ vars.PAGES_SERVER || vars.PAGES_HOST || 'codeberg.page' }}
+          token: ${{ forge.token }}
+          source: public/

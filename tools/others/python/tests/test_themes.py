@@ -23,7 +23,6 @@ from conftest import THEMES, THEMES_DIR, normalise
 IDENTICAL = (
     "404.html",
     "_markup/render-codeblock-assistant.html",
-    "_partials/comment-link.html",
     "_partials/head-extra.html",
     "_partials/lang-badge.html",
     "_partials/static-url.html",
@@ -45,6 +44,7 @@ CONTRACT = (
 # shared that is in neither this list nor IDENTICAL is new, and the test says
 # so — a shared file has to be classified on purpose, not by omission.
 MAY_DIFFER = {
+    "_partials/comment-link.html": "Postkasse adds the Discuss on Mastodon link",
     "_partials/head-meta.html": "Postkasse carries the params.ogCards block",
     "_partials/record.html": "Postkasse delegates to its own strip/resolve/rewrite partials",
     "_partials/repo-link.html": "one byte: the theme's own name in the warnf",

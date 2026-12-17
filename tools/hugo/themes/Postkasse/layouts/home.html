@@ -57,6 +57,7 @@
        site has no real records; demoMode false never shows them. */}}
   {{ $real := where $all "Params.demo" "!=" true }}
   {{ if or $real (not site.Params.demoMode) }}{{ $all = $real }}{{ end }}
+  {{ if site.Params.mastodonAccount }}{{ partial "mastodon-list.html" $all }}{{ end }}
   {{/* chapterState "latest": the chapter holding the newest record stays open. */}}
   {{ $latestSection := "" }}
   {{ if $all }}{{ $latestSection = (index (sort $all "Date" "desc") 0).Section }}{{ end }}
@@ -231,14 +232,14 @@
       {{ $share := "" }}
       {{ if $sharePages }}
         {{ $target := path.Base $r.RelPermalink }}
-        {{ if and $threeDotAnchor (not $isSpecial) }}{{ $target = partial "inline/anchor-code.html" $r }}{{ end }}
+        {{ if and $threeDotAnchor (not $isSpecial) }}{{ $target = partial "anchor-code.html" $r }}{{ end }}
         {{ $share = partial "inline/share-url.html" (dict "page" $r "target" $target) }}
       {{ end }}
       {{ if $threeDotAnchor }}
         {{/* Anchored dinkus above every record incl. the first; never above a bookLook special.
              id: 5 base-66 chars from an FNV-1a hash of the slug — stable across builds. */}}
         {{ if not $isSpecial }}
-          {{ $id := partial "inline/anchor-code.html" $r }}
+          {{ $id := partial "anchor-code.html" $r }}
           <a class="record-sep" href="#{{ $id }}" id="{{ $id }}" aria-label="Link to this point"{{ with $share }} data-permalink="{{ . }}"{{ end }}>· · ·{{ if $share }}<span class="permalink-note" aria-live="polite"></span>{{ end }}</a>
         {{ end }}
       {{ else if and $i (not $isSpecial) }}<div class="record-sep" aria-hidden="true">· · ·</div>{{ end }}
@@ -249,6 +250,7 @@
         {{ with $earlier }}<div class="time-earlier{{ if $isNow }} time-now{{ end }}">{{ if $isNow }}<time datetime="{{ $r.Date.Format "2006-01-02" }}">{{ . }}</time>{{ else }}{{ . }}{{ end }}</div>{{ end }}
         {{ partial "record.html" (dict "content" $r.Content "prefix" (path.Base $r.RelPermalink) "voice" $r.Params.voiceRecorded "page" $r) }}
         {{ partial "attachments.html" (dict "page" $r) }}
+        {{ with partial "mastodon-toot.html" $r }}<p class="post-date"><a href="{{ . }}">Discuss on Mastodon</a></p>{{ end }}
       </article>
     {{ end }}
   {{ else if eq $mode "posts" }}
@@ -401,21 +403,9 @@
   {{ return printf "%s earlier" (delimit $parts ", " " and ") }}
 {{ end }}
 
-{{/* threeDotAnchor id: 5 base-66 chars from an FNV-1a hash of the slug — stable across builds. */}}
-{{ define "_partials/inline/anchor-code.html" }}
-  {{ $abc := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~" }}
-  {{ $seed := hash.FNV32a (path.Base .RelPermalink) }}
-  {{ $id := "" }}
-  {{ range seq 5 }}
-    {{ $id = printf "%s%s" $id (substr $abc (mod $seed 66) 1) }}
-    {{ $seed = int (div $seed 66) }}
-  {{ end }}
-  {{ return $id }}
-{{ end }}
-
 {{/* sharePages: writes /s/<code>/index.html with the record's link preview, returns its absolute URL. */}}
 {{ define "_partials/inline/share-url.html" }}
-  {{ $code := partial "inline/anchor-code.html" .page }}
+  {{ $code := partial "anchor-code.html" .page }}
   {{ $url := absURL (printf "s/%s/" $code) }}
   {{ $ctx := dict "page" .page "url" $url "target" (printf "%s#%s" site.Home.RelPermalink .target)
        "title" (partial "inline/record-title.html" .page | plainify | htmlUnescape) }}

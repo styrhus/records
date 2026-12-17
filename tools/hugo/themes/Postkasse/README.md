@@ -547,6 +547,15 @@ skipped. The `<site>` label defaults to your `baseURL` host; `params.commentSite
 under a custom domain the build does not know about). **Unset by default**, and the PDF/EPUB books
 never include them.
 
+## Discuss on Mastodon
+
+Set `params.mastodonAccount` (`"@you@your.instance"`) and every record that account has posted about
+gets a **Discuss on Mastodon** link to the post: beside `Comment` on record pages and single-mode
+cards, and at the end of each record in single-flowing. `bin/build.sh` looks the posts up before Hugo
+runs. With `params.mastodonSince` (a date) and a `MASTODON_TOKEN` secret, CI also writes the posts. In
+front matter, `mastodon: <address>` names a post by hand and `mastodon: false` keeps a record out. Both
+params are **unset by default**. Guide: [`docs/comments.md`](../../../../docs/comments.md).
+
 ## Webring and profile
 
 These settings, all unset by default, let a site join a webring such as the

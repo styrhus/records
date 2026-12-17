@@ -101,6 +101,17 @@ esac
 # OG cards ship as PNG when rsvg-convert can rasterize them; head-meta.html reads the extension.
 if command -v rsvg-convert >/dev/null 2>&1; then export HUGO_PARAMS_OGCARDEXT=png; fi
 
+# Toots that link to this site, into data/mastodon.json for the theme. Gated on
+# params.mastodonAccount; a lookup that fails never fails the build.
+if [ -f "$ROOT/data/mastodon.json" ] || grep -Eq '^[[:space:]]+mastodonAccount:[[:space:]]*[^[:space:]#]' "$ROOT/tools/hugo/hugo.yaml"; then
+  if ! command -v python3 >/dev/null 2>&1 || [ ! -d "$ROOT/tools/others/python/recordkit" ]; then
+    echo "bin/build.sh: params.mastodonAccount set but python3/recordkit is missing — no toot lookup" >&2
+  else
+    PYTHONPATH="$ROOT/tools/others/python" python3 -m recordkit toot find --site "$PAGES_URL" --repo "$ROOT" >&2 \
+      || echo "bin/build.sh: toot lookup failed — building without it" >&2
+  fi
+fi
+
 # --cleanDestinationDir: unpublished/renamed pages must leave the outdir, or they
 # ride the next pages-branch publish forever. Books/PWA/cards are re-added below.
 (cd "$ROOT/tools/hugo" && hugo --minify --cleanDestinationDir --config "$HUGO_CONFIG" --baseURL "$PAGES_URL" --destination "$OUTDIR")

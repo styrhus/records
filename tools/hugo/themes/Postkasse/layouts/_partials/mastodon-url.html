@@ -1,0 +1,11 @@
+{{- /* SPDX-FileCopyrightText: 2026 tb4 */ -}}
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+
+{{- /* The address a record is tooted under: its share page where records share the front page,
+       the front-page #slug without sharePages, else its own page. */ -}}
+{{ $url := .Permalink }}
+{{ if in (slice "single" "single-flowing") site.Params.pageMode }}
+  {{ $url = printf "%s#%s" site.Home.Permalink (path.Base .RelPermalink) }}
+  {{ if site.Params.sharePages }}{{ $url = absURL (printf "s/%s/" (partial "anchor-code.html" .)) }}{{ end }}
+{{ end }}
+{{ return $url }}

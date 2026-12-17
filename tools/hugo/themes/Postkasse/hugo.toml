@@ -46,6 +46,8 @@ logoSize = "default"  # logo size: default (48px), bigger-1 (+25%), bigger-2 (+5
 # spotify = "https://open.spotify.com/playlist/…"  # Spotify logo pinned bottom-left that opens an embedded player; share or embed URL; unset shows none
 # commentURL = "https://codeberg.org/you/yourrepo/issues/new"  # per-record "Comment" link opening a prefilled issue; unset shows none
 # commentSite = "example.com"  # site label in the prefilled issue title ([site - #slug]); unset uses the baseURL host
+# mastodonAccount = "@you@your.instance"  # per-record "Discuss on Mastodon" link to the toot that links to it; unset shows none
+# mastodonSince = "2026-12-18"  # CI toots records dated from this day on (needs the MASTODON_TOKEN secret); unset posts nothing
 # webringURL = "https://xn--sr8hvo.ws"  # footer "← name →" links of a webring with /previous and /next addresses (this one is the IndieWeb Webring); unset shows none
 webringName = "IndieWeb Webring"  # text of the middle webring link
 # relMe = ["https://codeberg.org/you"]  # profiles that link back to this site: a hidden <link rel="me"> each on the home page; unset emits none

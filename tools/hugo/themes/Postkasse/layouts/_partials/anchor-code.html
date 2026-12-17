@@ -1,0 +1,12 @@
+{{- /* SPDX-FileCopyrightText: 2026 tb4 */ -}}
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+
+{{- /* threeDotAnchor id: 5 base-66 chars from an FNV-1a hash of the slug — stable across builds. */ -}}
+{{ $abc := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~" }}
+{{ $seed := hash.FNV32a (path.Base .RelPermalink) }}
+{{ $id := "" }}
+{{ range seq 5 }}
+  {{ $id = printf "%s%s" $id (substr $abc (mod $seed 66) 1) }}
+  {{ $seed = int (div $seed 66) }}
+{{ end }}
+{{ return $id }}

@@ -7,6 +7,9 @@ tools/hugo/resources/
 # builds only (absent in CI, so it never affects the published site).
 data/models_local.json
 
+# Written by `records toot find` on every build
+data/mastodon.json
+
 # Example files used for testing
 records/2026-07-06_23-2*.md
 records/assembler-for-the-people.md

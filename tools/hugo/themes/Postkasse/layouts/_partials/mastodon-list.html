@@ -1,0 +1,27 @@
+{{- /* SPDX-FileCopyrightText: 2026 tb4 */ -}}
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+
+{{- /* Writes /mastodon.json: every record with its toot, read back by `records toot`. Takes the
+       home page's record list. "post" = still wants one, "pinned" = address from front matter,
+       "gone" = its toot was deleted. */ -}}
+{{- $gone := slice -}}
+{{- with hugo.Data.mastodon }}{{ $gone = .gone | default slice }}{{ end -}}
+{{- $since := "" -}}
+{{- with site.Params.mastodonSince }}{{ $since = (time.AsTime .).Format "2006-01-02" }}{{ end -}}
+{{- $bookLook := and site.Params.bookLook (eq site.Params.pageMode "single-flowing") -}}
+{{- $records := slice -}}
+{{- range sort . "Date" "asc" -}}
+  {{- $url := partial "mastodon-url.html" . -}}
+  {{- $toot := partial "mastodon-toot.html" . -}}
+  {{- $pinned := isset .Params "mastodon" -}}
+  {{- $isGone := and (not $toot) (in $gone $url) -}}
+  {{- $special := and $bookLook (not .Section) (in (slice "forside" "side-1" "bakside") .File.ContentBaseName) -}}
+  {{- $post := and $since (ge (.Date.Format "2006-01-02") $since) (not $toot) (not $pinned) (not $isGone)
+        (not $special) (ne .Params.demo true) -}}
+  {{- $records = $records | append (dict
+        "url" $url "toot" $toot "pinned" $pinned "gone" $isGone "post" (cond $post true false)
+        "title" (partial "inline/record-title.html" . | plainify | htmlUnescape)
+        "tags" (or .Params.tags slice) "language" (or .Params.language "")) -}}
+{{- end -}}
+{{- (dict "v" 1 "account" site.Params.mastodonAccount "records" $records | jsonify
+      | resources.FromString "mastodon.json").Publish -}}

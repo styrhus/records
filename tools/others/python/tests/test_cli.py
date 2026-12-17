@@ -461,6 +461,23 @@ def test_recording_stop(capsys, monkeypatch, recording_surroundings):
     assert spy.kwargs == {"transcript": Path("/t/s1.jsonl")}
 
 
+def test_toot_find(capsys, monkeypatch):
+    spy = Spy({"toots": 2})
+    monkeypatch.setattr(cli.toot, "find", spy)
+    assert run(capsys, ["toot", "find", "--site", "https://me.example/", "--repo", "/r"]) == (
+        0, {"toots": 2})
+    assert spy.args == (Path("/r"), "https://me.example/")
+
+
+def test_toot_post(capsys, monkeypatch):
+    spy = Spy({"posted": []})
+    monkeypatch.setattr(cli.toot, "post", spy)
+    code, out = run(capsys, ["toot", "post", "--out", "/o", "--limit", "5", "--dry-run"])
+    assert (code, out) == (0, {"posted": []})
+    assert spy.args == (Path("."), Path("/o"))
+    assert spy.kwargs == {"limit": 5, "dry_run": True}
+
+
 # --- the file is only "one smoke test per subcommand" while something checks it ------
 #
 # AGENTS.md asks for a row here whenever a subcommand is added. Nothing enforced that, so a
