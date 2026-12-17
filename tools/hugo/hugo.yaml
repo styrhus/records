@@ -389,6 +389,11 @@ params:
   # link back to this site.
   # relMe: [https://codeberg.org/you]
 
+  # Public SSH key (theme: Postkasse only): signs you in with your domain, with
+  # no profile involved. A file in static/ — the .pub half, never the private
+  # key. Linked on the home page as a hidden <link rel="ssh-key">.
+  # sshKey: ssh.pub
+
   # Who is behind the site (theme: Postkasse only): a small profile line in the
   # home page footer, marked up as an h-card. photo is a file in static/.
   # hCard:

@@ -31,6 +31,8 @@
   <script src="{{ partial "asset-url.html" $js }}" defer></script>
   {{- if .IsHome }}{{ range site.Params.relMe }}
   <link rel="me" href="{{ . }}">
+  {{- end }}{{ with site.Params.sshKey }}
+  <link rel="ssh-key" href="{{ relURL . }}">
   {{- end }}{{ end }}
   {{ partial "head-extra.html" . }}
 </head>

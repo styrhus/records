@@ -66,12 +66,11 @@ the other one is the private key and stays on your machine. You could use a key
 you already have, but then anyone can match it with the same key elsewhere, on
 your forge profile for instance.
 
-Point to the key from your front page. Create
-`tools/hugo/layouts/_partials/head-extra.html`, or add the line if you already
-have the file:
+Then name the file in `tools/hugo/hugo.yaml`, and the front page points to it:
 
-```html
-{{ if .IsHome }}<link rel="ssh-key" href="/ssh.pub">{{ end }}
+```yaml
+params:
+  sshKey: ssh.pub
 ```
 
 Publish, and sign in at [the ring](https://xn--sr8hvo.ws) with your site's

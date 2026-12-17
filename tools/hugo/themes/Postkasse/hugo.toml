@@ -49,6 +49,7 @@ logoSize = "default"  # logo size: default (48px), bigger-1 (+25%), bigger-2 (+5
 # webringURL = "https://xn--sr8hvo.ws"  # footer "← name →" links of a webring with /previous and /next addresses (this one is the IndieWeb Webring); unset shows none
 webringName = "IndieWeb Webring"  # text of the middle webring link
 # relMe = ["https://codeberg.org/you"]  # profiles that link back to this site: a hidden <link rel="me"> each on the home page; unset emits none
+# sshKey = "ssh.pub"  # public SSH key to sign in with your domain: a file in static/ (or a full URL), linked as <link rel="ssh-key"> on the home page; unset emits none
 # hCard = { name = "Your Name", photo = "me.jpg", note = "A short bio." }  # profile line in the home page footer, with h-card markup; name falls back to the site title, photo is a file in static/; unset shows none
 # cdnURL = "https://example.b-cdn.net/"  # CDN prefix for static assets and the built CSS/JS in production builds; unset serves them from the site
 

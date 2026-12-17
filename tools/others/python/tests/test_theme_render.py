@@ -166,6 +166,18 @@ def test_rel_me_links_are_in_the_home_head_only(hugo_site):
     assert 'rel="me"' not in _page(public / "first" / "index.html")
 
 
+@pytest.mark.parametrize("value, href", [
+    ("ssh.pub", "/ssh.pub"),
+    ("https://forge.test/me.keys", "https://forge.test/me.keys"),
+])
+def test_ssh_key_link_is_in_the_home_head_only(hugo_site, value, href):
+    """A file in ``static/``, or a key list published elsewhere."""
+    public = hugo_site(TWO_RECORDS, theme="Postkasse", params=f"  sshKey: {value}\n")
+    home = _page(public / "index.html").split("</head>")[0]
+    assert f'<link rel="ssh-key" href="{href}">' in home
+    assert 'rel="ssh-key"' not in _page(public / "first" / "index.html")
+
+
 def test_h_card_names_the_site_owner_on_the_home_page(hugo_site, monkeypatch):
     """``u-url u-uid`` equal to the page's own address makes it representative."""
     monkeypatch.setenv("HUGO_BASEURL", "https://me.test/")
@@ -188,5 +200,5 @@ def test_h_card_name_falls_back_to_the_site_title(hugo_site):
 
 def test_webring_and_profile_are_absent_when_unset(hugo_site):
     home = _page(hugo_site(TWO_RECORDS, theme="Postkasse") / "index.html")
-    for mark in ('class="webring"', 'rel="me"', 'class="h-card"'):
+    for mark in ('class="webring"', 'rel="me"', 'rel="ssh-key"', 'class="h-card"'):
         assert mark not in home

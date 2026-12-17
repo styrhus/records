@@ -549,7 +549,7 @@ never include them.
 
 ## Webring and profile
 
-Three settings, all unset by default, let a site join a webring such as the
+These settings, all unset by default, let a site join a webring such as the
 [IndieWeb Webring](https://xn--sr8hvo.ws). Postkasse only; the PDF/EPUB books never include them.
 
 ```yaml
@@ -565,6 +565,8 @@ params:
 - `webringURL` puts `← IndieWeb Webring →` in the footer of every page. Any ring with `/previous` and
   `/next` addresses works; `webringName` changes the text.
 - `relMe` lists profiles that are you. Each becomes a hidden `<link rel="me">` on the home page.
+- `sshKey` is the other way to prove the site is yours: the name of a public SSH key in `static/`
+  (or a full URL), linked as a hidden `<link rel="ssh-key">` on the home page.
 - `hCard` shows a small profile line in the home page footer, marked up as an
   [h-card](https://indieweb.org/h-card). `name` falls back to the site title, and `photo` is a file
   in `static/`.
